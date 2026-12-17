@@ -1,0 +1,190 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Asciify — ASCII Art Portrait Generator</title><meta name="description" content="Turn any photo into ASCII art portrait. Free, on-device, download PNG or TXT.">
+<meta name="theme-color" content="#0b0b10"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0b10'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='%23a3e635' font-family='monospace' font-weight='bold'>@</text></svg>">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0b10;color:#f4f4f5}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 110px}
+header{display:flex;align-items:center;gap:12px;margin:6px 0 4px}.logo{width:46px;height:46px;border-radius:13px;background:#a3e635;color:#111;display:grid;place-items:center;font:800 28px ui-monospace,monospace}
+h1{font-size:28px;margin:0;letter-spacing:-.5px}h1 span{color:#a3e635}.sub{color:#a1a1aa;font-size:13.5px;margin:2px 0 16px 58px}
+.card{background:#15151d;border:1px solid #262633;border-radius:20px;padding:14px;margin-bottom:14px}
+.drop{border:1.5px dashed #3f3f52;border-radius:16px;padding:20px;text-align:center;cursor:pointer;transition:.2s}.drop:active,.drop.over{border-color:#a3e635;background:#1a2110}
+.drop b{font-size:16px}.drop p{color:#a1a1aa;font-size:13px;margin:5px 0 0}
+.btnrow{display:flex;gap:10px;margin-top:12px}button{font:inherit;cursor:pointer;border:0;border-radius:13px;padding:13px 14px;font-weight:700}
+.primary{background:#a3e635;color:#111;flex:1}.ghost{background:#23232f;color:#fff;flex:1;border:1px solid #333344}
+#stage{background:#000;border-radius:16px;overflow:hidden;display:grid;place-items:center;min-height:300px}
+canvas#out{width:100%;height:auto;display:block}
+label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a1a1aa;display:flex;justify-content:space-between;margin:16px 2px 8px}label output{color:#a3e635}
+.seg{display:flex;background:#0f0f16;border:1px solid #262633;border-radius:13px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;background:transparent;color:#d4d4d8;padding:9px 6px;border-radius:9px;font-size:13px;white-space:nowrap}
+.seg button.on{background:#a3e635;color:#111}
+input[type=range]{width:100%;accent-color:#a3e635;height:28px}
+select{width:100%;background:#0f0f16;color:#fff;border:1px solid #262633;border-radius:12px;padding:12px;font:inherit}
+.actions{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0b0b10 30%);display:flex;gap:10px}
+.actions button{flex:1;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);background:#fff;color:#111;padding:10px 16px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.privacy{color:#71717a;font-size:12.5px;text-align:center;margin-top:4px}
+input[type=file]{display:none}
+@media(min-width:700px){.wrap{padding-top:34px}}
+</style></head><body><div class="wrap">
+<header><div class="logo">@</div><h1>Ascii<span>fy</span></h1></header>
+<p class="sub">Personalized ASCII art portrait, from any photo.</p>
+
+<div class="card">
+ <div class="drop" id="drop"><b>📷 Upload your photo</b><p>Tap or drop image here · JPG, PNG, WebP</p></div>
+ <input type="file" id="file" accept="image/*">
+ <div class="btnrow"><button class="ghost" id="sample">Try sample</button><button class="ghost" id="cameraBtn">Camera</button></div>
+ <input type="file" id="camera" accept="image/*" capture="user">
+</div>
+
+<div class="card"><div id="stage"><canvas id="out" width="900" height="1100"></canvas></div></div>
+
+<div class="card">
+ <label>Style</label>
+ <div class="seg" id="modeSeg">
+  <button data-v="color" class="on">Colour</button><button data-v="mono">Mono</button><button data-v="green">Matrix</button><button data-v="amber">Amber</button>
+ </div>
+ <label>Characters</label>
+ <select id="charset">
+  <option value="classic">Classic · @%#*+=-:.</option>
+  <option value="detailed" selected>Detailed portrait</option>
+  <option value="blocks">Blocks · █▓▒░</option>
+  <option value="minimal">Minimal · #+.</option>
+  <option value="binary">Binary · 10</option>
+  <option value="code">Code · {}[]&lt;&gt;/\</option>
+  <option value="hearts">Hearts · ♥♡·</option>
+ </select>
+ <label>Detail <output id="colsOut">110</output></label>
+ <input type="range" id="cols" min="40" max="180" value="110" step="2">
+ <label>Contrast <output id="conOut">15</output></label>
+ <input type="range" id="contrast" min="-50" max="80" value="15">
+ <label>Brightness <output id="briOut">0</output></label>
+ <input type="range" id="bright" min="-60" max="60" value="0">
+ <label>Background</label>
+ <div class="seg" id="bgSeg"><button data-v="#000000" class="on">Black</button><button data-v="#ffffff">White</button><button data-v="#111827">Navy</button><button data-v="#fef3c7">Cream</button></div>
+ <label>Options</label>
+ <div class="seg" id="optSeg"><button id="invertBtn">Invert</button><button id="boldBtn" class="on">Bold</button></div>
+</div>
+<p class="privacy">🔒 100% on-device. Your photo never leaves your phone.</p>
+</div>
+
+<div class="actions"><button class="ghost" id="copyBtn">Copy text</button><button class="ghost" id="txtBtn">TXT</button><button class="primary" id="pngBtn">Download PNG</button></div>
+<div id="toast">Done</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const CHARSETS={
+ classic:"@%#*+=-:.",
+ detailed:"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'. ",
+ blocks:"█▓▒░ ",
+ minimal:"#+-. ",
+ binary:"10 ",
+ code:"{}[]<>/\\|=+*:. ",
+ hearts:"♥♡✿·. "
+};
+let img=null,mode='color',bg='#000000',invert=false,bold=true,asciiText='';
+const out=$('out'),ctx=out.getContext('2d');
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+
+function makeSample(){
+ const c=document.createElement('canvas');c.width=800;c.height=1000;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,800,1000);g.addColorStop(0,'#312e81');g.addColorStop(.55,'#701a3a');g.addColorStop(1,'#111827');
+ x.fillStyle=g;x.fillRect(0,0,800,1000);
+ x.fillStyle='rgba(253,224,71,.85)';x.beginPath();x.arc(650,180,95,0,7);x.fill();
+ // shoulders / shirt
+ x.fillStyle='#1e3a8a';x.beginPath();x.ellipse(400,1020,330,300,0,Math.PI,0);x.fill();
+ x.fillStyle='#2563eb';x.beginPath();x.moveTo(330,760);x.lineTo(470,760);x.lineTo(400,900);x.closePath();x.fill();
+ // neck + face
+ x.fillStyle='#c68642';x.fillRect(355,640,90,150);
+ x.fillStyle='#e0ac69';x.beginPath();x.ellipse(400,470,185,225,0,0,7);x.fill();
+ // hair
+ x.fillStyle='#1f2937';x.beginPath();x.ellipse(400,300,205,150,0,Math.PI,0);x.fill();
+ x.beginPath();x.ellipse(215,470,45,190,0,0,7);x.ellipse(585,470,45,190,0,0,7);x.fill();
+ // eyes, brows, nose, smile, cheeks
+ x.strokeStyle='#111827';x.lineWidth=13;x.lineCap='round';
+ x.beginPath();x.moveTo(285,425);x.quadraticCurveTo(325,408,365,425);x.moveTo(435,425);x.quadraticCurveTo(475,408,515,425);x.stroke();
+ x.fillStyle='#111827';x.beginPath();x.ellipse(325,462,17,24,0,0,7);x.ellipse(475,462,17,24,0,0,7);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(331,454,6,0,7);x.arc(481,454,6,0,7);x.fill();
+ x.strokeStyle='#b45309';x.lineWidth=9;x.beginPath();x.moveTo(400,480);x.quadraticCurveTo(388,540,405,552);x.stroke();
+ x.strokeStyle='#9f1239';x.lineWidth=14;x.beginPath();x.arc(400,575,78,.25,Math.PI-.25);x.stroke();
+ x.fillStyle='rgba(244,114,182,.55)';x.beginPath();x.ellipse(285,555,42,24,0,0,7);x.ellipse(515,555,42,24,0,0,7);x.fill();
+ const i=new Image();i.onload=()=>{img=i;render()};i.src=c.toDataURL();
+}
+
+function render(){
+ if(!img)return;
+ const cols=+$('cols').value,con=+$('contrast').value,bri=+$('bright').value;
+ $('colsOut').value=cols;$('conOut').value=con;$('briOut').value=bri;
+ const charAspect=.55;
+ const rows=Math.max(10,Math.round(cols*(img.height/img.width)*charAspect));
+ const s=document.createElement('canvas');s.width=cols;s.height=rows;
+ const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(img,0,0,cols,rows);
+ const d=sx.getImageData(0,0,cols,rows).data;
+ const ramp=CHARSETS[$('charset').value];
+ const lightBg=(bg==='#ffffff'||bg==='#fef3c7');
+ // output size: fixed width 1200 for crisp PNG
+ const W=1200,cell=W/cols,cellH=cell/charAspect,H=Math.round(rows*cellH);
+ out.width=W;out.height=H;
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ ctx.font=`${bold?'700 ':''}${Math.round(cellH*.92)}px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`;
+ ctx.textBaseline='top';ctx.textAlign='center';
+ const factor=(259*(con+255))/(255*(259-con||1));
+ let lines=[];
+ for(let y=0;y<rows;y++){
+  let line='';
+  for(let x=0;x<cols;x++){
+   const i=(y*cols+x)*4;let r=d[i],g=d[i+1],b=d[i+2];
+   const adj=v=>Math.max(0,Math.min(255,factor*(v-128)+128+bri));
+   r=adj(r);g=adj(g);b=adj(b);
+   let lum=(.2126*r+.7152*g+.0722*b)/255;
+   if(invert)lum=1-lum;
+   // dark areas -> dense chars on dark bg; on light bg flip
+   let t=lightBg?lum:1-lum;
+   const ch=ramp[Math.min(ramp.length-1,Math.floor(t*ramp.length))];
+   line+=ch;
+   if(ch===' ')continue;
+   if(mode==='color')ctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;
+   else if(mode==='green')ctx.fillStyle=`rgb(${20+lum*60|0},${140+lum*115|0},${40+lum*60|0})`;
+   else if(mode==='amber')ctx.fillStyle=`rgb(${180+lum*75|0},${110+lum*80|0},20)`;
+   else ctx.fillStyle=lightBg?'#111':'#f4f4f5';
+   // boost colour visibility on black
+   if(mode==='color'&&!lightBg){const m=Math.max(r,g,b,1),k=m<90?90/m:1;ctx.fillStyle=`rgb(${Math.min(255,r*k)|0},${Math.min(255,g*k)|0},${Math.min(255,b*k)|0})`}
+   ctx.fillText(ch,(x+.5)*cell,y*cellH);
+  }
+  lines.push(line.replace(/\s+$/,''));
+ }
+ asciiText=lines.join('\n');
+}
+
+function loadFile(f){
+ if(!f)return;
+ const url=URL.createObjectURL(f),i=new Image();
+ i.onload=()=>{img=i;render();toast('Photo loaded ✓')};
+ i.onerror=()=>toast('Could not load image');
+ i.src=url;
+}
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>loadFile(e.target.files[0]);
+$('cameraBtn').onclick=()=>$('camera').click();
+$('camera').onchange=e=>loadFile(e.target.files[0]);
+$('sample').onclick=makeSample;
+['dragenter','dragover'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)loadFile(f)});
+
+function seg(id,fn){$(id).querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b.dataset.v);render()})}
+seg('modeSeg',v=>mode=v);seg('bgSeg',v=>bg=v);
+$('charset').onchange=render;
+['cols','contrast','bright'].forEach(id=>$(id).addEventListener('input',render));
+$('invertBtn').onclick=e=>{invert=!invert;e.target.classList.toggle('on',invert);render()};
+$('boldBtn').onclick=e=>{bold=!bold;e.target.classList.toggle('on',bold);render()};
+
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('pngBtn').onclick=()=>out.toBlob(b=>{download(b,'asciify-portrait.png');toast('PNG downloaded ✓')},'image/png');
+$('txtBtn').onclick=()=>{download(new Blob([asciiText],{type:'text/plain'}),'asciify-portrait.txt');toast('TXT downloaded ✓')};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(asciiText);toast('ASCII copied ✓')}catch{toast('Copy not allowed here')}};
+
+makeSample();
+</script></body></html>
