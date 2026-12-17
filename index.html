@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Asciify — ASCII Art Portrait Generator</title><meta name="description" content="Turn any photo into ASCII art portrait. Free, on-device, download PNG or TXT.">
+<title>Asciify — ASCII Art Portrait Generator</title><meta name="description" content="Turn any photo into animated ASCII art portrait. Free, on-device, download HTML or Python animation code.">
 <meta name="theme-color" content="#0b0b10"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b0b10'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='%23a3e635' font-family='monospace' font-weight='bold'>@</text></svg>">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0b10;color:#f4f4f5}
-.wrap{max-width:520px;margin:0 auto;padding:18px 16px 110px}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 155px}
 header{display:flex;align-items:center;gap:12px;margin:6px 0 4px}.logo{width:46px;height:46px;border-radius:13px;background:#a3e635;color:#111;display:grid;place-items:center;font:800 28px ui-monospace,monospace}
 h1{font-size:28px;margin:0;letter-spacing:-.5px}h1 span{color:#a3e635}.sub{color:#a1a1aa;font-size:13.5px;margin:2px 0 16px 58px}
 .card{background:#15151d;border:1px solid #262633;border-radius:20px;padding:14px;margin-bottom:14px}
@@ -19,8 +19,11 @@ label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:upperca
 .seg button.on{background:#a3e635;color:#111}
 input[type=range]{width:100%;accent-color:#a3e635;height:28px}
 select{width:100%;background:#0f0f16;color:#fff;border:1px solid #262633;border-radius:12px;padding:12px;font:inherit}
-.actions{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0b0b10 30%);display:flex;gap:10px}
+.actions{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0b0b10 30%);display:flex;flex-direction:column;gap:8px}
+.actions .mainrow{display:flex;gap:10px}
 .actions button{flex:1;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.actions .smallrow{display:flex;gap:8px;justify-content:center}
+.actions .smallrow button{flex:0 1 auto;padding:7px 14px;font-size:12.5px;border-radius:99px;box-shadow:none;color:#a1a1aa}
 #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);background:#fff;color:#111;padding:10px 16px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
 #toast.show{opacity:1;transform:translateX(-50%)}
 .privacy{color:#71717a;font-size:12.5px;text-align:center;margin-top:4px}
@@ -68,7 +71,7 @@ input[type=file]{display:none}
 <p class="privacy">🔒 100% on-device. Your photo never leaves your phone.</p>
 </div>
 
-<div class="actions"><button class="ghost" id="copyBtn">Copy text</button><button class="ghost" id="txtBtn">TXT</button><button class="primary" id="pngBtn">Download PNG</button></div>
+<div class="actions"><div class="smallrow"><button class="ghost" id="copyBtn">Copy text</button><button class="ghost" id="txtBtn">TXT</button><button class="ghost" id="pngBtn">PNG</button></div><div class="mainrow"><button class="primary" id="htmlBtn">⬇ HTML animation</button><button class="primary" id="pyBtn">⬇ Python code</button></div></div>
 <div id="toast">Done</div>
 
 <script>
@@ -82,7 +85,7 @@ const CHARSETS={
  code:"{}[]<>/\\|=+*:. ",
  hearts:"♥♡✿·. "
 };
-let img=null,mode='color',bg='#000000',invert=false,bold=true,asciiText='';
+let img=null,mode='color',bg='#000000',invert=false,bold=true,asciiText='',artData=null;
 const out=$('out'),ctx=out.getContext('2d');
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
@@ -130,9 +133,9 @@ function render(){
  ctx.font=`${bold?'700 ':''}${Math.round(cellH*.92)}px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`;
  ctx.textBaseline='top';ctx.textAlign='center';
  const factor=(259*(con+255))/(255*(259-con||1));
- let lines=[];
+ let lines=[],fullLines=[],colorLines=[];
  for(let y=0;y<rows;y++){
-  let line='';
+  let line='',rowColors=[];
   for(let x=0;x<cols;x++){
    const i=(y*cols+x)*4;let r=d[i],g=d[i+1],b=d[i+2];
    const adj=v=>Math.max(0,Math.min(255,factor*(v-128)+128+bri));
@@ -143,18 +146,21 @@ function render(){
    let t=lightBg?lum:1-lum;
    const ch=ramp[Math.min(ramp.length-1,Math.floor(t*ramp.length))];
    line+=ch;
-   if(ch===' ')continue;
+   if(ch===' '){rowColors.push(null);continue;}
    if(mode==='color')ctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;
    else if(mode==='green')ctx.fillStyle=`rgb(${20+lum*60|0},${140+lum*115|0},${40+lum*60|0})`;
    else if(mode==='amber')ctx.fillStyle=`rgb(${180+lum*75|0},${110+lum*80|0},20)`;
    else ctx.fillStyle=lightBg?'#111':'#f4f4f5';
    // boost colour visibility on black
    if(mode==='color'&&!lightBg){const m=Math.max(r,g,b,1),k=m<90?90/m:1;ctx.fillStyle=`rgb(${Math.min(255,r*k)|0},${Math.min(255,g*k)|0},${Math.min(255,b*k)|0})`}
+   rowColors.push(ctx.fillStyle);
    ctx.fillText(ch,(x+.5)*cell,y*cellH);
   }
   lines.push(line.replace(/\s+$/,''));
+  fullLines.push(line);colorLines.push(rowColors);
  }
  asciiText=lines.join('\n');
+ artData={cols:cols,rows:rows,bg:bg,bold:bold,lines:fullLines,colors:colorLines};
 }
 
 function loadFile(f){
@@ -182,6 +188,193 @@ $('invertBtn').onclick=e=>{invert=!invert;e.target.classList.toggle('on',invert)
 $('boldBtn').onclick=e=>{bold=!bold;e.target.classList.toggle('on',bold);render()};
 
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+// ---- standalone animation export ----
+function animationMain(DATA){
+ var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+ document.body.style.background=DATA.bg;
+ var cells=[],seed=7;
+ function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+ for(var y=0;y<DATA.rows;y++)for(var x=0;x<DATA.cols;x++){
+  var ch=DATA.lines[y][x],col=DATA.colors[y][x];
+  if(!ch||ch===' '||!col)continue;
+  cells.push({x:x,y:y,ch:ch,
+   r:parseInt(col.slice(1,3),16),g:parseInt(col.slice(3,5),16),b:parseInt(col.slice(5,7),16),
+   d:(x/DATA.cols)*0.35+(y/DATA.rows)*0.55+rnd()*0.22});
+ }
+ var start=performance.now(),FLICK='@%#*+=-:.';
+ function replay(){start=performance.now()}
+ document.getElementById('replay').onclick=replay;
+ cv.onclick=replay;
+ function frame(now){
+  var vw=innerWidth,vh=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==vw*dpr||cv.height!==vh*dpr){cv.width=vw*dpr;cv.height=vh*dpr;cv.style.width=vw+'px';cv.style.height=vh+'px'}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=DATA.bg;ctx.fillRect(0,0,vw,vh);
+  var cellW=Math.min(vw/DATA.cols,(vh-70)*0.55/DATA.rows),cellH=cellW/0.55;
+  var ox=(vw-cellW*DATA.cols)/2,oy=Math.max(8,(vh-60-cellH*DATA.rows)/2);
+  ctx.font=(DATA.bold?'700 ':'')+Math.round(cellH*0.92)+'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+  ctx.textAlign='center';ctx.textBaseline='top';
+  var t=(now-start)/1000,p=Math.min(1,t/2.8);
+  for(var i=0;i<cells.length;i++){
+   var c=cells[i],local=(p*1.25-c.d)/0.22;
+   if(local<=0)continue;
+   var a=Math.min(1,local);
+   var shimmer=0.84+0.16*Math.sin(now/420-(c.x+c.y)*0.09);
+   var f=a*shimmer;
+   ctx.fillStyle='rgb('+Math.min(255,c.r*f|0)+','+Math.min(255,c.g*f|0)+','+Math.min(255,c.b*f|0)+')';
+   var ch=(local<0.85&&p<1)?FLICK[Math.random()*FLICK.length|0]:c.ch;
+   ctx.fillText(ch,ox+(c.x+0.5)*cellW,oy+c.y*cellH);
+  }
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+function buildHTML(){
+ var json=JSON.stringify(artData).replace(/<\//g,'<\\/');
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+ +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+ +'<title>ASCII Portrait Animation</title>'
+ +'<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,sans-serif}'
+ +'canvas{display:block;cursor:pointer}'
+ +'#replay{position:fixed;right:16px;bottom:16px;border:0;border-radius:99px;padding:11px 18px;'
+ +'background:#a3e635;color:#111;font:700 14px system-ui,sans-serif;cursor:pointer}'
+ +'#tag{position:fixed;left:16px;bottom:20px;color:#888;font-size:12px}</style></head><body>'
+ +'<canvas id="c"></canvas><div id="tag">Made with Asciify · tap to replay</div>'
+ +'<button id="replay">↻ Replay</button>'
+ +'<script>('+animationMain.toString()+')('+json+');<\/script></body></html>';
+}
+function buildPython(){
+ var b64=btoa(unescape(encodeURIComponent(JSON.stringify(artData))));
+ var wrapped=b64.replace(/(.{76})/g,'$1\n');
+ return String.raw`#!/usr/bin/env python3
+"""
+Animated ASCII portrait - generated with Asciify (https://sauravhhh.com/Asciify/)
+Letters form your portrait, flicker, then shimmer. Works fully offline.
+
+Run:      python3 asciify_portrait.py              (pygame window)
+          python3 asciify_portrait.py --terminal   (terminal animation)
+Optional: pip install pygame
+Keys:     R or click = replay, Q / Esc = quit
+"""
+import base64, json, math, random, sys, time
+
+DATA = json.loads(base64.b64decode(
+"""`+wrapped+String.raw`"""
+).decode("utf-8"))
+LINES, COLORS, BG, BOLD = DATA["lines"], DATA["colors"], DATA["bg"], DATA["bold"]
+ROWS, COLS = DATA["rows"], DATA["cols"]
+FLICK = "@%#*+=-:."
+
+def hex_rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+def make_cells():
+    rng = random.Random(7)
+    cells = []
+    for y in range(ROWS):
+        for x in range(COLS):
+            ch, col = LINES[y][x], COLORS[y][x]
+            if ch == " " or not col:
+                continue
+            delay = (x / COLS) * 0.35 + (y / ROWS) * 0.55 + rng.random() * 0.22
+            cells.append((x, y, ch, hex_rgb(col), delay))
+    return cells
+
+def run_pygame():
+    import pygame
+    pygame.init()
+    size = 20
+    while size > 5:
+        font = pygame.font.SysFont("consolas,menlo,dejavusansmono,monospace", size, bold=BOLD)
+        cw, chh = font.size("M")[0], int(font.get_linesize() * 0.95)
+        if COLS * cw <= 1150 and ROWS * chh <= 880:
+            break
+        size -= 1
+    screen = pygame.display.set_mode((COLS * cw, ROWS * chh))
+    pygame.display.set_caption("ASCII Portrait Animation")
+    cells = make_cells()
+    glyphs = [font.render(ch, True, rgb) for (_, _, ch, rgb, _) in cells]
+    flick_cache = {}
+    clock, start = pygame.time.Clock(), time.time()
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                start = time.time()
+            if event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_q, pygame.K_ESCAPE):
+                    return
+                if event.key == pygame.K_r:
+                    start = time.time()
+        now = time.time()
+        p = min(1.0, (now - start) / 2.8)
+        screen.fill(hex_rgb(BG))
+        for (x, y, ch, rgb, delay), glyph in zip(cells, glyphs):
+            local = (p * 1.25 - delay) / 0.22
+            if local <= 0:
+                continue
+            alpha = min(1.0, local) * (0.84 + 0.16 * math.sin(now * 2.4 - (x + y) * 0.09))
+            if local < 0.85 and p < 1:
+                fch = random.choice(FLICK)
+                key = (fch, rgb)
+                if key not in flick_cache:
+                    flick_cache[key] = font.render(fch, True, rgb)
+                glyph = flick_cache[key]
+            glyph.set_alpha(int(255 * alpha))
+            screen.blit(glyph, (x * cw, y * chh))
+        pygame.display.flip()
+        clock.tick(30)
+
+def run_terminal():
+    cells = {(x, y): (ch, rgb, delay) for (x, y, ch, rgb, delay) in make_cells()}
+    out = sys.stdout
+    out.write("\x1b[?25l")
+    try:
+        start = time.time()
+        while time.time() - start < 9:
+            now = time.time()
+            p = min(1.0, (now - start) / 2.8)
+            rows = []
+            for y in range(ROWS):
+                parts = []
+                for x in range(COLS):
+                    cell = cells.get((x, y))
+                    if not cell:
+                        parts.append(" ")
+                        continue
+                    ch, (r, g, b), delay = cell
+                    local = (p * 1.25 - delay) / 0.22
+                    if local <= 0:
+                        parts.append(" ")
+                        continue
+                    f = min(1.0, local) * (0.84 + 0.16 * math.sin(now * 2.4 - (x + y) * 0.09))
+                    if local < 0.85 and p < 1:
+                        ch = random.choice(FLICK)
+                    parts.append("\x1b[38;2;%d;%d;%dm%s" % (r * f, g * f, b * f, ch))
+                rows.append("".join(parts) + "\x1b[0m")
+            out.write("\x1b[H" + "\n".join(rows))
+            out.flush()
+            time.sleep(1 / 20)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write("\x1b[0m\x1b[?25h\n")
+
+if __name__ == "__main__":
+    if "--terminal" in sys.argv:
+        run_terminal()
+    else:
+        try:
+            run_pygame()
+        except ImportError:
+            print("pygame not installed - running terminal version (pip install pygame for window)")
+            run_terminal()
+`;
+}
+$('htmlBtn').onclick=()=>{if(!artData)return toast('Load a photo first');download(new Blob([buildHTML()],{type:'text/html'}),'asciify-animation.html');toast('HTML animation downloaded ✓')};
+$('pyBtn').onclick=()=>{if(!artData)return toast('Load a photo first');download(new Blob([buildPython()],{type:'text/x-python'}),'asciify_portrait.py');toast('Python code downloaded ✓')};
 $('pngBtn').onclick=()=>out.toBlob(b=>{download(b,'asciify-portrait.png');toast('PNG downloaded ✓')},'image/png');
 $('txtBtn').onclick=()=>{download(new Blob([asciiText],{type:'text/plain'}),'asciify-portrait.txt');toast('TXT downloaded ✓')};
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(asciiText);toast('ASCII copied ✓')}catch{toast('Copy not allowed here')}};
