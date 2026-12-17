@@ -10,3 +10,5 @@ Personalized ASCII art portrait generator. Upload a photo and turn it into ASCII
 - 100% on-device, photos never leave your phone
 
 Live: https://sauravhhh.com/Asciify/
+
+Sample photo: Pixabay via Pexels (https://www.pexels.com/photo/woman-wearing-black-spaghetti-strap-top-415829/), free to use under the Pexels licence. Embedded compressed in index.html.
