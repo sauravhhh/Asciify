@@ -69,6 +69,7 @@ input[type=file]{display:none}
  <div class="seg" id="optSeg"><button id="invertBtn">Invert</button><button id="boldBtn" class="on">Bold</button></div>
 </div>
 <p class="privacy">🔒 100% on-device. Your photo never leaves your phone.<br>Sample photo: <a href="https://www.pexels.com/photo/woman-wearing-black-spaghetti-strap-top-415829/" target="_blank" rel="noopener" style="color:#a1a1aa">Pixabay via Pexels</a></p>
+<p class="privacy"><a href="https://sauravhhh.com/" style="color:#a3e635;text-decoration:none;font-weight:700">Asciify · sauravhhh.com</a></p>
 </div>
 
 <div class="actions"><div class="smallrow"><button class="ghost" id="copyBtn">Copy text</button><button class="ghost" id="txtBtn">TXT</button><button class="ghost" id="pngBtn">PNG</button></div><div class="mainrow"><button class="primary" id="htmlBtn">⬇ HTML animation</button><button class="primary" id="pyBtn">⬇ Python code</button></div></div>
@@ -249,8 +250,9 @@ function buildHTML(){
  +'canvas{display:block;cursor:pointer}'
  +'#replay{position:fixed;right:16px;bottom:16px;border:0;border-radius:99px;padding:11px 18px;'
  +'background:#a3e635;color:#111;font:700 14px system-ui,sans-serif;cursor:pointer}'
- +'#tag{position:fixed;left:16px;bottom:20px;color:#888;font-size:12px}</style></head><body>'
- +'<canvas id="c"></canvas><div id="tag">Made with Asciify · tap to replay</div>'
+ +'#tag{position:fixed;left:16px;bottom:20px;color:#888;font-size:12px}'
+ +'#tag a{color:#a3e635;text-decoration:none;font-weight:700}</style></head><body>'
+ +'<canvas id="c"></canvas><div id="tag"><a href="https://sauravhhh.com/" target="_blank" rel="noopener">Made with Asciify</a> · tap to replay</div>'
  +'<button id="replay">↻ Replay</button>'
  +'<script>('+animationMain.toString()+')('+json+');<\/script></body></html>';
 }
